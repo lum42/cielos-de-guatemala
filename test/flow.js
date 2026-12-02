@@ -99,7 +99,11 @@ const tabByText = async (page, re) => { for (const t of await page.$$(".tab")) i
   await page.click(".sys-card:has-text('Sony a7 IV')"); await page.waitForTimeout(300);
 
   // calendar → sky
-  await tabByText(page, /calendario/i);
+  await tabByText(page, /calendario|calendar/i);
+  const coreN = (await page.$$(".core-cell")).length;
+  ok(coreN === 12, "year planner lists all 12 months (" + coreN + ")");
+  const bestLine = await page.innerText(".core-best");
+  ok(/Mejores meses|Best months/i.test(bestLine), "year planner names the best months (" + bestLine.replace(/\s+/g, " ").slice(0, 48) + ")");
   const card = (await page.$$(".hl-row"))[0]; const name = (await card.innerText()).split("\n")[0];
   await card.click(); await page.waitForTimeout(500);
   ok((await page.innerText(".tab.active")).includes("Cielo") && (await page.innerText(".finder")).includes(name.slice(0, 8)), "calendar card opens it in the sky (" + name + ")");

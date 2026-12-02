@@ -2,7 +2,7 @@
 const CAL_TEXT = {
   en: {
     title: "Sky calendar", moonTitle: "Moon phases — next 3 months", showerTitle: "Meteor showers — next 12 months", planetTitle: "Planets — next 12 months",
-    coreTitle: "Milky Way core season", coreHelp: (s) => `Hours the galactic core is more than 15° up in full darkness, mid-month, from ${s}.`,
+    coreTitle: "Milky Way core season — the year ahead", coreHelp: (s) => `Hours the galactic core is more than 15° up in full darkness on each month's darkest night, from ${s}.`, coreAlt: (a) => `peak ${a}°`, coreBest: (l) => `Best months: ${l}.`, coreNone: "No usable core window.",
     seasonTitle: "In season now", phases: { new: "New moon", first: "First quarter", full: "Full moon", last: "Last quarter" },
     peak: "Peak", rate: (z) => `up to ~${z}/h under ideal dark skies`, moonAt: (i) => `Moon ${i}%`,
     good: "Good — dark skies", fair: "Fair — some moonlight", poor: "Poor — bright Moon",
@@ -13,7 +13,7 @@ const CAL_TEXT = {
   },
   es: {
     title: "Calendario del cielo", moonTitle: "Fases de la Luna — próximos 3 meses", showerTitle: "Lluvias de meteoros — próximos 12 meses", planetTitle: "Planetas — próximos 12 meses",
-    coreTitle: "Temporada del centro de la Vía Láctea", coreHelp: (s) => `Horas en que el centro galáctico está a más de 15° en oscuridad total, a mitad de mes, desde ${s}.`,
+    coreTitle: "Temporada del centro de la Vía Láctea — el año que viene", coreHelp: (s) => `Horas en que el centro galáctico está a más de 15° en oscuridad total en la noche más oscura de cada mes, desde ${s}.`, coreAlt: (a) => `máx. ${a}°`, coreBest: (l) => `Mejores meses: ${l}.`, coreNone: "Sin ventana útil del centro.",
     seasonTitle: "En temporada ahora", phases: { new: "Luna nueva", first: "Cuarto creciente", full: "Luna llena", last: "Cuarto menguante" },
     peak: "Pico", rate: (z) => `hasta ~${z}/h con cielo oscuro ideal`, moonAt: (i) => `Luna ${i}%`,
     good: "Bueno — cielo oscuro", fair: "Regular — algo de luz lunar", poor: "Malo — Luna brillante",
@@ -75,12 +75,17 @@ function CalendarTab({ lang, site, mode, goSky }) {
   }), [now, site.lat, site.lon]);
   const core = useMemo(() => {
     const y = gt(now).getUTCFullYear(), m0 = gt(now).getUTCMonth();
+    const news = moonPhaseEvents(now, 420).filter((p) => p.kind === "new");
     return Array.from({ length: 12 }, (_, i) => {
       const m = (m0 + i) % 12, yy = y + Math.floor((m0 + i) / 12);
-      const w = coreWindow(site, `${yy}-${String(m + 1).padStart(2, "0")}-15`);
-      return { m, yy, w };
+      // darkest night of that month: the new moon falling in it
+      const nm = news.find((p) => { const g = gt(p.t); return g.getUTCFullYear() === yy && g.getUTCMonth() === m; });
+      const ds = nm ? dateStrOf(nm.t) : `${yy}-${String(m + 1).padStart(2, "0")}-15`;
+      return { m, yy, w: corePlan(site, ds) };
     });
   }, [now, site.lat, site.lon]);
+  const coreBest = useMemo(() => core.filter((c) => c.w && c.w.hours > 0)
+    .sort((a, b) => b.w.hours - a.w.hours).slice(0, 3), [core]);
   const monthKey = MONTHS[gt(now).getUTCMonth()];
   const season = mode === "photo"
     ? TARGETS.filter((t) => t.window.includes(monthKey) && t.type !== "Solar" && t.type !== "Planet" && t.type !== "Lunar").sort((a, b) => b.priority - a.priority).slice(0, 10).map((t) => ({ id: t.id, name: tr(t, "name", lang), note: tr(t, "windowLabel", lang) }))
@@ -124,12 +129,14 @@ function CalendarTab({ lang, site, mode, goSky }) {
       <div className="section-title">{C.coreTitle}</div>
       <p className="dim small">{C.coreHelp(siteName(site, lang))}</p>
       <div className="core-strip">{core.map(({ m, yy, w }) => (
-        <div key={`${yy}-${m}`} className="core-cell" title={w && w.start ? `${hhmm(w.start)}–${hhmm(w.end)}` : ""}>
+        <div key={`${yy}-${m}`} className="core-cell" title={w && w.start ? `${hhmm(w.start)}–${hhmm(w.end)} · ${C.coreAlt(Math.round(w.best))}` : C.coreNone}>
           <div className="core-bar"><span style={{ height: `${Math.round(((w ? w.hours : 0) / maxCore) * 100)}%` }} /></div>
           <b>{MONTH_LONG[lang][m]}</b><span className="dim small">{C.hrs(w && w.hours)}</span>
           {w && w.start && <span className="dim small core-time">{hhmm(w.start)}–{hhmm(w.end)}</span>}
+          {w && w.start && <span className="dim small core-time">{C.coreAlt(Math.round(w.best))}</span>}
         </div>
       ))}</div>
+      <p className="dim small core-best">{coreBest.length ? C.coreBest(coreBest.map((c) => MONTH_LONG[lang][c.m]).join(", ")) : C.coreNone}</p>
     </>
   );
 }
