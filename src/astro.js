@@ -338,3 +338,14 @@ function coreWindow(site, dateStr, minAlt = 15) {
   }
   return { start: a, end: b, best, hours: a ? (b - a) / 3600000 : 0 };
 }
+// Year planner: the core window plus how much of it the Moon leaves alone.
+// `best` is the highest the core gets during that stretch, in degrees.
+function corePlan(site, dateStr, minAlt = 15) {
+  const w = coreWindow(site, dateStr, minAlt);
+  if (!w || !w.start) return { start: null, end: null, best: w ? w.best : 0, hours: 0, moonFree: 0 };
+  let free = 0;
+  for (let t = w.start.getTime(); t <= w.end.getTime(); t += 10 * 60000) {
+    if (bodyAltAz({ body: "moon" }, site, jdOf(new Date(t))).alt < -0.5) free += 600000;
+  }
+  return { start: w.start, end: w.end, best: w.best, hours: w.hours, moonFree: free / 3600000 };
+}
