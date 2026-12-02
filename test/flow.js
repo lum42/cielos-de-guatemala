@@ -76,6 +76,28 @@ const tabByText = async (page, re) => { for (const t of await page.$$(".tab")) i
   const firstChip = await page.innerText(".fx-chip.on");
   ok(/Nikon|Nikkor|Laowa|Sigma|Samyang|Viltrox|NIKKOR/i.test(firstChip), "suggested lens is a Nikon-mount lens (" + firstChip + ")");
 
+  // Sony (fifth system): kit round-trip, E-mount chips, APS-C crop
+  const ffTexts = async () => (await page.$$eval(".fx-ctl", (els) => els.map((e) => e.innerText))).join(" | ");
+  const ffFF = await ffTexts();
+  await tabByText(page, /equipo/i);
+  await page.click(".kit-card >> text=Sony"); await page.waitForTimeout(300);
+  await page.click(".sys-card:has-text('Sony a7 IV')"); await page.waitForTimeout(300);
+  const sKit = await page.evaluate(() => JSON.parse(localStorage.getItem("cg-kit")));
+  ok(sKit.sys === "sony" && sKit.body === "a7iv", "kit saved (Sony a7 IV)");
+  await tabByText(page, /^cielo$/i);
+  ok((await page.innerText(".fx-kit")).includes("Sony a7 IV"), "frame & exposure follows the Sony kit");
+  ok((await page.$$(".fx-chip")).length >= 2, "Sony kit lenses offered as chips");
+  const sChip = await page.innerText(".fx-chip.on");
+  ok(/Sony|Sigma|Samyang|Laowa|Viltrox/i.test(sChip), "suggested lens is an E-mount lens (" + sChip + ")");
+  ok(/mm FF/.test(await ffTexts()), "full-frame equivalent is shown for the Sony kit");
+  await tabByText(page, /equipo/i);
+  await page.click(".sys-card:has-text('Sony a6700')"); await page.waitForTimeout(300);
+  await tabByText(page, /^cielo$/i);
+  const cropFF = await ffTexts();
+  ok(cropFF !== ffFF && /mm FF/.test(cropFF), "a6700 APS-C crop changes the full-frame equivalent (" + cropFF.replace(/\s+/g, " ").slice(0, 60) + ")");
+  await tabByText(page, /equipo/i);
+  await page.click(".sys-card:has-text('Sony a7 IV')"); await page.waitForTimeout(300);
+
   // calendar → sky
   await tabByText(page, /calendario/i);
   const card = (await page.$$(".hl-row"))[0]; const name = (await card.innerText()).split("\n")[0];
