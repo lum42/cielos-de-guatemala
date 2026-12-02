@@ -299,8 +299,11 @@ function Timeline({ night, fcn, u }) {
   for (let t = Math.ceil(x0 / 3600000) * 3600000; t <= x1; t += 3600000) ticks.push(t);
   const cloudRow = (key) => (fcn ? fcn.rows.map((h) => {
     const v = Number(h[key]) || 0, t = h.d.getTime();
-    return <span key={key + t} className="tl-cell" title={`${hhmm(h.d)} · ${v}%`} style={{ left: pct(t) + "%", width: (100 * 3600000) / span + "%", background: `color-mix(in srgb, var(--cloud) ${v}%, var(--clear))` }} />;
-  }) : null);
+    const l = pct(t);
+    if (l >= 100) return null;                                  // hour starts at or after the window end: outside the track
+    const w = Math.min((100 * 3600000) / span, 100 - l);         // trim the last partial hour to the window edge
+    return <span key={key + t} className="tl-cell" title={`${hhmm(h.d)} · ${v}%`} style={{ left: l + "%", width: w + "%", background: `color-mix(in srgb, var(--cloud) ${v}%, var(--clear))` }} />;
+  }).filter(Boolean) : null);
   return (
     <div className="timeline">
       <div className="tl-row"><span className="tl-lab">{u.rows.sky}</span><div className="tl-track">
