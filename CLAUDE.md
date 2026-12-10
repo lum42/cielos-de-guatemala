@@ -3,9 +3,9 @@
 Night-sky guide for Guatemala (15°N) built from one source into two apps:
 
 - **Website** (`docs/`, GitHub Pages, https://lum42.github.io/cielos-de-guatemala/) for the general public: stargazing first, dark-sky awareness, Spanish by default.
-- **Claude build** (`dist/claude/`), the owner's personal app, published as a claude.ai artifact: <artifact URL kept in private notes>. Photographer mode by default, the owner's own gear (OM System MFT kit, Sky-Watcher GTi + Star Adventurer 2i), shared database, "Ask your mentor" (Claude), forecast refresh button.
+- **Claude build** (`dist/claude/`), a private personal build of the same source, published as a claude.ai artifact. Photographer mode by default, the owner's own gear (OM System MFT kit, Sky-Watcher GTi + Star Adventurer 2i), shared database, "Ask your mentor" (Claude), forecast refresh button. **The artifact URL and trigger ID are deliberately not in this repo** — they live in the private notes only.
 
-The owner (Lumz) is learning astronomy and astrophotography from first principles; Claude acts as their astronomy mentor. Tone in the app: warm, precise, plain language, no hype.
+Written for a learner working from first principles; Claude acts as the astronomy mentor. Tone in the app: warm, precise, plain language, no hype.
 
 ## Build and test
 
@@ -61,9 +61,10 @@ Tests need Playwright (a dev dependency; once per machine: `npx playwright insta
 
 ## Publishing the Claude build
 
-Done from a Claude session that has the Artifact tool (the owner's "Astrophotography" project chat):
+Done from a Claude session that has the Artifact tool (the private astrophotography project). The artifact URL and the trigger ID are kept in the private notes, not here.
+
 1. `./build.sh <TRIGGER_ID>`
-2. Republish `dist/claude/cielos_de_guatemala.html` to the artifact URL above (keep its capabilities).
+2. Republish `dist/claude/cielos_de_guatemala.html` to the artifact URL (keep its capabilities).
 3. Upload `dist/claude/app.js` as an asset and update `config/app.appJs` (offline copies embed it; it must match the published version).
 
 A scheduled task (`<TRIGGER_ID>`, 12:48 and 16:48 Guatemala) refreshes `forecasts` in this artifact and in the older "Guatemala Night Sky" artifact from Clear Outside.
